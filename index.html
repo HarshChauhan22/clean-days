@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Clean Days</title>
+<meta name="description" content="Cross off your smoke-free and sugar-free days and see your progress each month.">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e0f14" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Clean Days">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+/* VOICE everyday, calm and encouraging
+   IDEA a paper wall calendar you cross off with two markers: blue \ for no smoking, pink / for no sugar, a full X for a clean day
+   PICTURE two progress rings for the month, then the crossable calendar itself
+   COLOUR white ground, cobalt for smoke-free, berry for sugar-free, ink for text
+   TYPE Archivo 800 for figures and titles, Archivo 500 for text
+   LAYOUT phone-first single column: title + month nav, rings beside figures, mode switch, calendar, streaks, history */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f14);--ink:light-dark(#111318,#f2f3f7);--mut:light-dark(#5b6070,#a0a6b6);--line:light-dark(#e4e6ec,#272a36);--cell:light-dark(#f3f4f8,#181a23);--smk:light-dark(#2340f5,#7086ff);--sug:light-dark(#de1a6c,#ff5f9f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--ink)}
+body{font:500 16px/1.5 system-ui,-apple-system,Roboto,"Segoe UI",sans-serif;-webkit-user-select:none;user-select:none;overflow-x:clip;padding:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(28px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+.wrap{max-width:560px;margin:0 auto}
+h1,h2{font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:3px solid var(--smk);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.top h1{font-size:32px}
+.nav{display:flex;align-items:center;gap:4px}
+.nav button{width:44px;height:44px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:22px;cursor:pointer}
+.nav b{min-width:9.5em;text-align:center;font-weight:700;white-space:nowrap}
+.lead{color:var(--mut);margin:6px 0 0}
+</style>
+<header class="top">
+  <h1>Clean days</h1>
+  <div class="nav"><button id="prev" aria-label="Previous month">‹</button><b id="mlabel">December 2026</b><button id="next" aria-label="Next month">›</button></div>
+</header>
+<p class="lead" id="lead">Tap a day to cross it off.</p>
+
+<style>
+.pic{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;align-items:center;margin:16px 0 18px}
+.ring{position:relative;width:150px;height:150px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:15}
+.ring .tr{stroke:var(--cell)}
+.ring .p{stroke-linecap:round;transition:stroke-dashoffset .6s ease}
+.ctr{position:absolute;inset:0;display:grid;place-content:center;text-align:center;line-height:1.1}
+.ctr b{font-size:34px;font-weight:800}
+.ctr span{font-size:13px;color:var(--mut)}
+.figs{display:grid;gap:12px}
+.fig b{display:block;font-size:30px;font-weight:800;line-height:1;white-space:nowrap}
+.fig small{font-size:14px;color:var(--mut)}
+.fig .k{display:flex;align-items:center;gap:6px;font-weight:700;font-size:15px}
+.sw{width:18px;height:4px;border-radius:2px;display:inline-block}
+</style>
+<section class="pic" aria-label="This month's progress">
+  <div class="ring">
+    <svg viewBox="0 0 200 200" aria-hidden="true">
+      <circle class="tr" cx="100" cy="100" r="88"/><circle class="p" id="rs" cx="100" cy="100" r="88" style="stroke:var(--smk)"/>
+      <circle class="tr" cx="100" cy="100" r="64"/><circle class="p" id="rg" cx="100" cy="100" r="64" style="stroke:var(--sug)"/>
+    </svg>
+    <div class="ctr"><b id="both">0</b><span>fully clean</span></div>
+  </div>
+  <div class="figs">
+    <div class="fig"><span class="k"><i class="sw" style="background:var(--smk)"></i>Smoke-free</span><b id="ps">0%</b><small id="cs">0 of 0 days</small></div>
+    <div class="fig"><span class="k"><i class="sw" style="background:var(--sug)"></i>Sugar-free</span><b id="pg">0%</b><small id="cg">0 of 0 days</small></div>
+  </div>
+</section>
+
+<style>
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding:4px;background:var(--cell);border-radius:14px}
+.seg button{height:44px;border:0;border-radius:10px;background:transparent;font-weight:700;font-size:15px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--bg);box-shadow:0 1px 3px rgb(0 0 0/.15)}
+.seg label{display:block;font-size:14px;color:var(--mut);margin:0 0 6px}
+</style>
+<div><label class="seglbl" style="display:block;font-size:14px;color:var(--mut);margin:0 0 6px">A tap crosses off</label>
+<div class="seg" role="group" aria-label="What a tap crosses off">
+  <button id="m-both" data-mode="both">Both ✕</button>
+  <button id="m-smoke" data-mode="smoke" style="color:var(--smk)">No smoke ╲</button>
+  <button id="m-sugar" data-mode="sugar" style="color:var(--sug)">No sugar ╱</button>
+</div></div>
+
+<style>
+.cal{margin-top:14px}
+.wd,.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+.wd span{text-align:center;font-size:13px;color:var(--mut);font-weight:700;padding-bottom:4px}
+.day{position:relative;aspect-ratio:1;border:0;border-radius:12px;background:var(--cell);cursor:pointer;padding:0;display:block;transition:transform .1s}
+.day:active{transform:scale(.94)}
+.day .n{position:absolute;top:5px;left:7px;font-size:13px;font-weight:700;color:var(--mut)}
+.day svg{position:absolute;inset:0;width:100%;height:100%}
+.day line{stroke-width:11;stroke-linecap:round;stroke-dasharray:70;stroke-dashoffset:70;transition:stroke-dashoffset .28s ease-out}
+.day .a{stroke:var(--smk)}.day .b{stroke:var(--sug)}
+.day.s .a,.day.g .b{stroke-dashoffset:0}
+.day.s.g{background:color-mix(in srgb,var(--smk) 9%,var(--cell))}
+.day.s.g .n{color:var(--ink)}
+.day.today{box-shadow:inset 0 0 0 2.5px var(--ink)}
+.day.today .n{color:var(--ink)}
+.day:disabled{cursor:default;opacity:.4}
+.day.missed .n{color:var(--ink)}
+.blank{aspect-ratio:1}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:13px;color:var(--mut);margin-top:10px}
+</style>
+<section class="cal" aria-label="Calendar">
+  <div class="wd"><span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span></div>
+  <div class="grid" id="grid"></div>
+  <div class="legend"><span><b style="color:var(--smk)">╲</b> smoke-free</span><span><b style="color:var(--sug)">╱</b> sugar-free</span><span><b>✕</b> both clean</span><span>Tap again to undo a cross</span></div>
+</section>
+
+<style>
+.sec{margin-top:26px;border-top:1px solid var(--line);padding-top:18px}
+.sec h2{font-size:22px;margin-bottom:12px}
+.stk{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.st{border-radius:14px;padding:12px 14px;background:var(--cell)}
+.st b{display:block;font-size:28px;font-weight:800;line-height:1.1}
+.st small{color:var(--mut);font-size:14px}
+</style>
+<section class="sec">
+  <h2>Streaks</h2>
+  <div class="stk">
+    <div class="st" style="border-left:5px solid var(--smk)"><small>No smoking, current</small><b id="scur">0 days</b><small id="sbest">Best 0 days</small></div>
+    <div class="st" style="border-left:5px solid var(--sug)"><small>No sugar, current</small><b id="gcur">0 days</b><small id="gbest">Best 0 days</small></div>
+  </div>
+</section>
+
+<style>
+.hist{display:grid;gap:12px}
+.hr{display:grid;grid-template-columns:5.2em minmax(0,1fr);gap:10px;align-items:center;border:0;background:none;text-align:left;padding:4px 0;cursor:pointer}
+.hr span{font-weight:700;font-size:14px;white-space:nowrap}
+.bars{display:grid;gap:4px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) 3.2em;gap:8px;align-items:center;font-size:13px;color:var(--mut)}
+.bar i{display:block;height:9px;border-radius:5px;background:var(--cell);overflow:hidden}
+.bar i em{display:block;height:100%;border-radius:5px}
+.bar b{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink)}
+</style>
+<section class="sec">
+  <h2>Month by month</h2>
+  <div class="hist" id="hist"></div>
+</section>
+
+<style>
+.foot{margin-top:26px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;font-size:13px;color:var(--mut)}
+.foot button{height:44px;padding:0 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-weight:700;cursor:pointer}
+.foot button.warn{border-color:var(--sug);color:var(--sug)}
+.toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));transform:translate(-50%,140%);background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 8px 8px 16px;display:flex;gap:12px;align-items:center;font-size:15px;transition:transform .25s;max-width:calc(100% - 32px);white-space:nowrap}
+.toast.on{transform:translate(-50%,0)}
+.toast button{height:40px;padding:0 14px;border:0;border-radius:10px;background:var(--bg);color:var(--ink);font-weight:800;cursor:pointer}
+</style>
+<footer class="foot"><span id="sync">Saved on this phone</span><button id="clear">Clear this month</button></footer>
+<section class="sec">
+  <h2>Backup</h2>
+  <p class="lead" style="margin:0 0 10px">Your days are stored only on this phone. Save a backup now and then, and restore it if you clear Chrome or change phones.</p>
+  <div class="foot" style="margin-top:0;justify-content:flex-start"><button id="exp">Save backup</button><button id="imp">Restore backup</button><input type="file" id="file" accept=".json,application/json" hidden></div>
+</section>
+<div class="toast" id="toast" role="status"><span id="tmsg"></span><button id="undo">Undo</button></div>
+</div>
+
+<script>
+{
+const $=s=>document.getElementById(s);
+const LS='cleanDays.v1';
+const MN=['January','February','March','April','May','June','July','August','September','October','November','December'];
+const MS=MN.map(m=>m.slice(0,3));
+const okM=k=>/^\d{4}-\d{2}$/.test(k);
+let data={};
+try{const o=JSON.parse(localStorage.getItem(LS)||'{}');for(const k in o)if(okM(k))data[k]=clean(o[k])}catch(e){}
+function clean(o){const r={};for(const k in o||{}){const d=+k,v=(+o[k])&3;if(d>=1&&d<=31&&v)r[d]=v}return r}
+const now=new Date(),T={y:now.getFullYear(),m:now.getMonth(),d:now.getDate()};
+let view={y:T.y,m:T.m};
+let mode='both';try{mode=localStorage.getItem(LS+'.mode')||'both'}catch(e){}
+const mk=(y,m)=>y+'-'+String(m+1).padStart(2,'0');
+const dim=(y,m)=>new Date(y,m+1,0).getDate();
+const get=(y,m,d)=>(data[mk(y,m)]||{})[d]|0;
+const getD=dt=>get(dt.getFullYear(),dt.getMonth(),dt.getDate());
+const isPast=(y,m)=>y<T.y||(y===T.y&&m<T.m);
+const isCur=(y,m)=>y===T.y&&m===T.m;
+const elapsed=(y,m)=>isPast(y,m)?dim(y,m):isCur(y,m)?T.d:0;
+const plural=(n,w)=>n+' '+w+(n===1?'':'s');
+
+function stats(y,m){const n=elapsed(y,m);let s=0,g=0,b=0;for(let d=1;d<=n;d++){const v=get(y,m,d);if(v&1)s++;if(v&2)g++;if(v===3)b++}return{n,s,g,b}}
+function streak(bit){
+  let best=0,run=0,cur=0;
+  const keys=Object.keys(data).filter(okM).sort();
+  const end=new Date(T.y,T.m,T.d);
+  if(keys.length){const [y0,m0]=keys[0].split('-').map(Number);const dt=new Date(y0,m0-1,1);
+    while(dt<=end){if(getD(dt)&bit){run++;if(run>best)best=run}else run=0;dt.setDate(dt.getDate()+1)}}
+  const dt=new Date(T.y,T.m,T.d);if(!(getD(dt)&bit))dt.setDate(dt.getDate()-1);
+  while(getD(dt)&bit){cur++;dt.setDate(dt.getDate()-1)}
+  return{cur,best};
+}
+
+const C1=2*Math.PI*88,C2=2*Math.PI*64;
+$('rs').style.strokeDasharray=C1;$('rg').style.strokeDasharray=C2;
+let fresh=null;
+
+function render(){
+  const {y,m}=view,st=stats(y,m),n=st.n;
+  $('mlabel').textContent=MN[m]+' '+y;
+  $('next').disabled=isCur(y,m);$('next').style.opacity=isCur(y,m)?.35:1;
+  const ps=n?Math.round(st.s/n*100):0,pg=n?Math.round(st.g/n*100):0;
+  $('rs').style.strokeDashoffset=C1*(1-(n?st.s/n:0));
+  $('rg').style.strokeDashoffset=C2*(1-(n?st.g/n:0));
+  $('both').textContent=st.b;
+  $('ps').textContent=ps+'%';$('pg').textContent=pg+'%';
+  $('cs').textContent=st.s+' of '+plural(n,'day');$('cg').textContent=st.g+' of '+plural(n,'day');
+  $('lead').textContent=isCur(y,m)
+    ?(n===1?'Day 1 of '+MN[m]+'. ':'Day '+n+' of '+dim(y,m)+'. ')+(st.b?plural(st.b,'fully clean day')+' so far — keep going.':'Tap today to cross it off.')
+    :n?MN[m]+' result: '+st.s+'/'+n+' smoke-free, '+st.g+'/'+n+' sugar-free, '+st.b+' fully clean.':'This month hasn’t started yet.';
+  const first=new Date(y,m,1).getDay(),D=dim(y,m);let h='';
+  for(let i=0;i<first;i++)h+='<span class="blank"></span>';
+  for(let d=1;d<=D;d++){
+    const v=get(y,m,d),fut=!isPast(y,m)&&(!isCur(y,m)||d>T.d),tod=isCur(y,m)&&d===T.d;
+    const cls='day'+(v&1?' s':'')+(v&2?' g':'')+(tod?' today':'');
+    const lab=MN[m]+' '+d+(v===3?', both clean':v===1?', smoke-free':v===2?', sugar-free':'');
+    h+='<button class="'+cls+'" data-d="'+d+'"'+(fut?' disabled':'')+' aria-label="'+lab+'"><span class="n">'+d+'</span><svg viewBox="0 0 100 100" aria-hidden="true"><line class="a" x1="36" y1="34" x2="80" y2="80"/><line class="b" x1="80" y1="34" x2="36" y2="80"/></svg></button>';
+  }
+  $('grid').innerHTML=h;
+  if(fresh&&fresh.y===y&&fresh.m===m){const b=$('grid').querySelector('[data-d="'+fresh.d+'"]');if(b){const nc=b.className;b.className=nc.replace(/ s| g/g,'');if(fresh.prev&1)b.classList.add('s');if(fresh.prev&2)b.classList.add('g');b.offsetWidth;b.className=nc}}
+  fresh=null;
+  for(const b of document.querySelectorAll('.seg button'))b.setAttribute('aria-pressed',b.dataset.mode===mode);
+  const s1=streak(1),s2=streak(2);
+  $('scur').textContent=plural(s1.cur,'day');$('sbest').textContent='Best '+plural(s1.best,'day');
+  $('gcur').textContent=plural(s2.cur,'day');$('gbest').textContent='Best '+plural(s2.best,'day');
+  const ks=new Set(Object.keys(data).filter(okM));ks.add(mk(T.y,T.m));
+  const rows=[...ks].sort().reverse().filter(k=>{const[yy,mm]=k.split('-').map(Number);return elapsed(yy,mm-1)>0}).slice(0,12);
+  $('hist').innerHTML=rows.map(k=>{const[yy,mm]=k.split('-').map(Number),t=stats(yy,mm-1),a=Math.round(t.s/t.n*100),b=Math.round(t.g/t.n*100);
+    return '<button class="hr" data-k="'+k+'"><span>'+MS[mm-1]+' '+String(yy).slice(2)+'’</span><div class="bars"><div class="bar"><i><em style="width:'+a+'%;background:var(--smk)"></em></i><b>'+a+'%</b></div><div class="bar"><i><em style="width:'+b+'%;background:var(--sug)"></em></i><b>'+b+'%</b></div></div></button>'}).join('');
+}
+
+// saving (on this phone only)
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify(data));$('sync').textContent='Saved on this phone'}catch(e){$('sync').textContent='Couldn’t save — storage is full or blocked'}}
+function touch(){saveLocal()}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+
+function setDay(y,m,d,v){const k=mk(y,m);data[k]=Object.assign({},data[k]);if(v)data[k][d]=v;else delete data[k][d];touch(k)}
+
+let undoStack=[],tt=0;
+function toast(msg){$('tmsg').textContent=msg;$('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),3500)}
+
+$('grid').addEventListener('click',e=>{
+  const b=e.target.closest('.day');if(!b||b.disabled)return;
+  const d=+b.dataset.d,{y,m}=view,prev=get(y,m,d);
+  const nv=mode==='both'?(prev===3?0:3):mode==='smoke'?prev^1:prev^2;
+  setDay(y,m,d,nv);undoStack.push({y,m,d,prev});fresh={y,m,d,prev};
+  if(navigator.vibrate)try{navigator.vibrate(8)}catch(_){}
+  render();
+  const what=nv===3?'Both clean':nv===1?'Smoke-free':nv===2?'Sugar-free':'Cleared';
+  toast(what+' · '+MS[m]+' '+d);
+});
+$('undo').addEventListener('click',()=>{const u=undoStack.pop();if(!u)return;setDay(u.y,u.m,u.d,u.prev);view={y:u.y,m:u.m};render();$('toast').classList.remove('on')});
+for(const b of document.querySelectorAll('.seg button'))b.addEventListener('click',()=>{mode=b.dataset.mode;try{localStorage.setItem(LS+'.mode',mode)}catch(e){}render()});
+$('prev').addEventListener('click',()=>{view=view.m?{y:view.y,m:view.m-1}:{y:view.y-1,m:11};render()});
+$('next').addEventListener('click',()=>{if(isCur(view.y,view.m))return;view=view.m<11?{y:view.y,m:view.m+1}:{y:view.y+1,m:0};render()});
+$('hist').addEventListener('click',e=>{const r=e.target.closest('.hr');if(!r)return;const[yy,mm]=r.dataset.k.split('-').map(Number);view={y:yy,m:mm-1};render();window.scrollTo({top:0,behavior:'smooth'})});
+let armed=0;
+$('clear').addEventListener('click',()=>{
+  const c=$('clear');
+  if(!armed){c.textContent='Tap again to clear '+MS[view.m];c.classList.add('warn');armed=setTimeout(()=>{armed=0;c.textContent='Clear this month';c.classList.remove('warn')},3000);return}
+  clearTimeout(armed);armed=0;c.textContent='Clear this month';c.classList.remove('warn');
+  const k=mk(view.y,view.m);data[k]={};touch(k);undoStack=[];render();toast('Cleared '+MN[view.m]);
+});
+
+// backup / restore
+$('exp').addEventListener('click',()=>{
+  const blob=new Blob([JSON.stringify({app:'clean-days',version:1,saved:new Date().toString(),data},null,1)],{type:'application/json'});
+  const a=document.createElement('a'),p=n=>String(n).padStart(2,'0'),t=new Date();
+  a.href=URL.createObjectURL(blob);a.download='clean-days-backup-'+t.getFullYear()+'-'+p(t.getMonth()+1)+'-'+p(t.getDate())+'.json';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+  toast('Backup saved to Downloads');
+});
+$('imp').addEventListener('click',()=>$('file').click());
+$('file').addEventListener('change',async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{
+    const o=JSON.parse(await f.text()),src=o&&o.data?o.data:o,next={};let n=0;
+    for(const k in src)if(okM(k)){next[k]=clean(src[k]);n+=Object.keys(next[k]).length}
+    if(!n)throw 0;
+    for(const k in next)data[k]=Object.assign({},data[k],next[k]);
+    saveLocal();undoStack=[];render();toast('Restored '+plural(n,'day'));
+  }catch(_){toast('That file isn’t a Clean Days backup')}
+});
+
+render();
+
+if('serviceWorker' in navigator&&location.protocol!=='file:')window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
